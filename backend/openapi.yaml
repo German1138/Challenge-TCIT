@@ -1,0 +1,179 @@
+openapi: 3.1.0
+info:
+  title: Posts API
+  version: 1.0.0
+  description: API para crear, listar y eliminar posts.
+servers:
+  - url: /
+    description: Mismo origen que la documentación
+
+tags:
+  - name: Posts
+  - name: Health
+
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Estado de la API
+      operationId: getHealth
+      responses:
+        '200':
+          description: La API está funcionando
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    const: ok
+
+  /api/posts:
+    get:
+      tags: [Posts]
+      summary: Lista todos los posts
+      description: Devuelve los posts ordenados por id ascendente.
+      operationId: listPosts
+      responses:
+        '200':
+          description: Listado de posts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Post'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    post:
+      tags: [Posts]
+      summary: Crea un post
+      description: >
+        `name` y `description` deben ser strings no vacíos. Se guardan sin
+        espacios al inicio ni al final.
+      operationId: createPost
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewPost'
+            example:
+              name: Mi post
+              description: Descripción del post
+      responses:
+        '201':
+          description: Post creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '400':
+          description: Campos faltantes o inválidos, o JSON malformado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                camposInvalidos:
+                  value:
+                    error: Nombre y descripción son obligatorios y deben ser texto no vacío
+                jsonInvalido:
+                  value:
+                    error: JSON inválido
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/posts/{id}:
+    delete:
+      tags: [Posts]
+      summary: Elimina un post
+      operationId: deletePost
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Entero entre 1 y 2147483647 (máximo de INTEGER en PostgreSQL)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+      responses:
+        '200':
+          description: Post eliminado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '400':
+          description: El id no es un entero válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: El id debe ser un entero positivo menor o igual a 2147483647
+        '404':
+          description: No existe un post con ese id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: Post no encontrado
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  schemas:
+    Post:
+      type: object
+      required: [id, name, description, createdAt]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+          example: 1
+        name:
+          type: string
+          example: Mi post
+        description:
+          type: string
+          example: Descripción del post
+        createdAt:
+          type: string
+          format: date-time
+          example: '2025-01-01T12:00:00.000Z'
+
+    NewPost:
+      type: object
+      required: [name, description]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          pattern: \S
+        description:
+          type: string
+          minLength: 1
+          pattern: \S
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+  responses:
+    InternalError:
+      description: Error interno del servidor
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Error interno del servidor

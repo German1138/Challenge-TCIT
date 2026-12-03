@@ -58,6 +58,8 @@ Cuerpo del POST: `{ "name": "...", "description": "..." }`.
 
 Los posts se devuelven en camelCase: `{ id, name, description, createdAt }`.
 
+La especificación OpenAPI está en `backend/openapi.yaml`. Con el backend arriba, la documentación interactiva (Swagger UI) queda en http://localhost:3001/api/docs, o en http://localhost:5173/api/docs a través del proxy de Vite. La spec en JSON se sirve en `/api/openapi.json`.
+
 ## Tests
 
 ```bash
